@@ -17,6 +17,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { log } from "console";
 
 export default function RegisterPage() {
   const [formData, setFormData] = useState({
@@ -77,6 +78,7 @@ export default function RegisterPage() {
 
       router.push("/login?registered=true");
     } catch (err) {
+      console.log(err);
       setError(err.message);
     } finally {
       setIsLoading(false);

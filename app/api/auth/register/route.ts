@@ -3,8 +3,10 @@ import User from "@/models/User"
 import { NextResponse } from "next/server"
 
 export async function POST(request: Request) {
+ 
   await connectDB()
   const { name, email, password, role } = await request.json()
+console.log("........"+name);
 
   if (await User.findOne({ email })) {
     return NextResponse.json({ message: "User already exists" }, { status: 400 })
