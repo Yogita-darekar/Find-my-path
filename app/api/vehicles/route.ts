@@ -27,18 +27,28 @@ export async function GET(request:Request) {
 
 // POST: Add a New Vehicle
 export async function POST(request: Request) {
-  await connectDB()
-
-  const session:any = await getSession();
-
-  if (session?.user?.role !== "driver"){
-    return NextResponse.json({ message: "Unauthorized" }, { status: 401 })
-  }
-
   try {
-    const data = await request.json()
+    await connectDB()
 
-    const isExists = await Vehicle.findOne({ userId: session?.user?._id });
+    const session: any = await getSession();
+    console.log("Session:", session);
+
+    if (!session?.user) {
+      return NextResponse.json({ message: "Unauthorized" }, { status: 401 })
+    }
+
+    if (session.user.role !== "driver") {
+      return NextResponse.json({ message: "Only drivers can add vehicle" }, { status: 403 })
+    }
+
+    const data = await request.json()
+    console.log("Incoming Data:", data);
+
+    if (!data.name || !data.licensePlate || !data.type) {
+      return NextResponse.json({ message: "Missing fields" }, { status: 400 })
+    }
+
+    const isExists = await Vehicle.findOne({ userId: session.user._id })
 
     if (isExists) {
       return NextResponse.json({ message: "You already have a vehicle" }, { status: 400 })
@@ -48,15 +58,23 @@ export async function POST(request: Request) {
       name: data.name,
       licensePlate: data.licensePlate,
       type: data.type,
-      location: { lat: data.lat || 37.7749, lng: data.lng || -122.4194 },
+      location: {
+        lat: data.lat ?? 37.7749,
+        lng: data.lng ?? -122.4194
+      },
       speed: 0,
       lastUpdated: new Date(),
-      userId: session?.user?._id,
+      userId: session.user._id,
     })
 
     return NextResponse.json(newVehicle)
-  } catch (error) {
-    console.log(error);
-    return NextResponse.json({ message: "Error adding vehicle" }, { status: 500 })
+
+  } catch (error: any) {
+    console.error("POST /vehicles ERROR:", error.message);
+    return NextResponse.json(
+      { message: error.message },
+      { status: 500 }
+    )
   }
 }
+
